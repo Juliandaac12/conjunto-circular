@@ -470,6 +470,7 @@ function MiConjunto({ id }: { id: number }) {
 
 function Panel({ perfil }: { perfil: Perfil }) {
   const [vista, setVista] = useState('lista');
+  const [filtroAdmin, setFiltroAdmin] = useState('pendientes');
   const [lista, setLista] = useState<Solicitud[]>([]);
   const equipo = perfil.rol === 'equipo';
 
@@ -507,6 +508,12 @@ function Panel({ perfil }: { perfil: Perfil }) {
     cargar();
   };
 
+  const solicitudesAdmin = lista.filter(s =>
+    filtroAdmin === 'pendientes'
+      ? s.estado === 'Recibida'
+      : s.estado === 'En gestión' || s.estado === 'Atendida'
+  );
+
   return (
     <>
       <div className="bienvenida">
@@ -521,27 +528,31 @@ function Panel({ perfil }: { perfil: Perfil }) {
         <div className="bienvenida-icono">♻️</div>
       </div>
 
-      <div className="estadisticas">
-        <div className="estadistica">
-          <span className="estadistica-icono verde">📥</span>
-          <strong>{recibidas}</strong>
-          <span>Recibidas</span>
+      {equipo && (
+        <div className="estadisticas">
+          <div className="estadistica">
+            <span className="estadistica-icono verde">📥</span>
+            <strong>{recibidas}</strong>
+            <span>Recibidas</span>
+          </div>
+          <div className="estadistica">
+            <span className="estadistica-icono amarillo">🔄</span>
+            <strong>{gestion}</strong>
+            <span>En gestión</span>
+          </div>
+          <div className="estadistica">
+            <span className="estadistica-icono azul">✅</span>
+            <strong>{atendidas}</strong>
+            <span>Atendidas</span>
+          </div>
         </div>
-        <div className="estadistica">
-          <span className="estadistica-icono amarillo">🔄</span>
-          <strong>{gestion}</strong>
-          <span>En gestión</span>
-        </div>
-        <div className="estadistica">
-          <span className="estadistica-icono azul">✅</span>
-          <strong>{atendidas}</strong>
-          <span>Atendidas</span>
-        </div>
-      </div>
+      )}
 
       <div className="navegacion-panel">
         <IonSegment value={vista} onIonChange={e => setVista(valor(e))}>
-          <IonSegmentButton value="lista"><IonLabel>Solicitudes</IonLabel></IonSegmentButton>
+          <IonSegmentButton value="lista">
+            <IonLabel>Solicitudes</IonLabel>
+          </IonSegmentButton>
           {equipo
             ? <IonSegmentButton value="comisiones"><IonLabel>Comisiones</IonLabel></IonSegmentButton>
             : <IonSegmentButton value="nueva"><IonLabel>Nueva</IonLabel></IonSegmentButton>}
@@ -559,14 +570,47 @@ function Panel({ perfil }: { perfil: Perfil }) {
             <IonButton fill="clear" size="small" onClick={cargar}>↻ Actualizar</IonButton>
           </div>
 
-          {lista.length
-            ? lista.map(s => <Tarjeta key={s.id} s={s} perfil={perfil} recargar={cargar} />)
-            : <div className="estado-vacio">
+          {!equipo && (
+            <div className="navegacion-panel">
+              <IonSegment
+                value={filtroAdmin}
+                onIonChange={e => setFiltroAdmin(valor(e))}
+              >
+                <IonSegmentButton value="pendientes">
+                  <IonLabel>Pendientes por revisión</IonLabel>
+                </IonSegmentButton>
+                <IonSegmentButton value="gestionadas">
+                  <IonLabel>Ya gestionadas</IonLabel>
+                </IonSegmentButton>
+              </IonSegment>
+            </div>
+          )}
+
+          {(() => {
+            const solicitudesVisibles = equipo ? lista : solicitudesAdmin;
+
+            return solicitudesVisibles.length ? (
+              solicitudesVisibles.map(s => (
+                <Tarjeta key={s.id} s={s} perfil={perfil} recargar={cargar} />
+              ))
+            ) : (
+              <div className="estado-vacio">
                 <span>🌱</span>
-                <h3>Aún no hay solicitudes</h3>
-                <p>Cuando se registren nuevas solicitudes, aparecerán aquí.</p>
+                <h3>
+                  {equipo
+                    ? 'Aún no hay solicitudes'
+                    : filtroAdmin === 'pendientes'
+                      ? 'No hay solicitudes pendientes'
+                      : 'Aún no hay solicitudes gestionadas'}
+                </h3>
+                <p>
+                  {equipo
+                    ? 'Cuando se registren nuevas solicitudes, aparecerán aquí.'
+                    : 'Las solicitudes correspondientes aparecerán aquí cuando cambien de estado.'}
+                </p>
               </div>
-          }
+            );
+          })()}
         </div>
       )}
 
